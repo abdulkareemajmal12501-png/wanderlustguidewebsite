@@ -1,0 +1,241 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Calendar, MapPin, Users, Send } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+
+const destinations = [
+  "Swiss Alps, Switzerland",
+  "Rome, Italy",
+  "Bali, Indonesia",
+  "Kyoto, Japan",
+  "Santorini, Greece",
+  "Machu Picchu, Peru",
+  "Dubai, UAE",
+  "Maldives",
+  "Cape Town, South Africa",
+];
+
+const guides = [
+  { id: "1", name: "Marco Rossi", location: "Rome, Italy" },
+  { id: "2", name: "Yuki Tanaka", location: "Kyoto, Japan" },
+  { id: "3", name: "Maria Santos", location: "Lima, Peru" },
+  { id: "4", name: "Ahmed Hassan", location: "Dubai, UAE" },
+  { id: "5", name: "Sofia Papadopoulos", location: "Athens, Greece" },
+];
+
+const PlanTrip = () => {
+  const [formData, setFormData] = useState({
+    destination: "",
+    startDate: "",
+    endDate: "",
+    travelers: "",
+    guide: "",
+    notes: "",
+  });
+  const { toast } = useToast();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.destination || !formData.startDate || !formData.endDate) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Trip request submitted!",
+      description: "Your request is now pending guide approval. Check your dashboard for updates.",
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <section className="pt-32 pb-20">
+        <div className="container mx-auto px-4">
+          <div className="max-w-3xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center mb-12"
+            >
+              <h1 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-4">
+                Plan Your Trip
+              </h1>
+              <p className="text-lg text-muted-foreground">
+                Tell us about your dream adventure and we'll help make it happen.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-card rounded-2xl p-6 sm:p-8 shadow-travel-md"
+            >
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Destination */}
+                <div className="space-y-2">
+                  <Label htmlFor="destination">Destination *</Label>
+                  <Select
+                    value={formData.destination}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({ ...prev, destination: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-12">
+                      <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
+                      <SelectValue placeholder="Select your destination" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {destinations.map((dest) => (
+                        <SelectItem key={dest} value={dest}>
+                          {dest}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Dates */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="startDate">Start Date *</Label>
+                    <div className="relative">
+                      <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="startDate"
+                        type="date"
+                        value={formData.startDate}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            startDate: e.target.value,
+                          }))
+                        }
+                        className="pl-11 h-12"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="endDate">End Date *</Label>
+                    <div className="relative">
+                      <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="endDate"
+                        type="date"
+                        value={formData.endDate}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            endDate: e.target.value,
+                          }))
+                        }
+                        className="pl-11 h-12"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Travelers */}
+                <div className="space-y-2">
+                  <Label htmlFor="travelers">Number of Travelers</Label>
+                  <div className="relative">
+                    <Users className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="travelers"
+                      type="number"
+                      min="1"
+                      placeholder="2"
+                      value={formData.travelers}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          travelers: e.target.value,
+                        }))
+                      }
+                      className="pl-11 h-12"
+                    />
+                  </div>
+                </div>
+
+                {/* Guide Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="guide">Preferred Guide (Optional)</Label>
+                  <Select
+                    value={formData.guide}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({ ...prev, guide: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-12">
+                      <SelectValue placeholder="Select a guide or leave for auto-match" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {guides.map((guide) => (
+                        <SelectItem key={guide.id} value={guide.id}>
+                          {guide.name} - {guide.location}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Notes */}
+                <div className="space-y-2">
+                  <Label htmlFor="notes">Special Requests or Notes</Label>
+                  <Textarea
+                    id="notes"
+                    placeholder="Tell us about any special requirements, interests, or preferences..."
+                    value={formData.notes}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, notes: e.target.value }))
+                    }
+                    className="min-h-[120px] resize-none"
+                  />
+                </div>
+
+                <Button type="submit" variant="hero" size="lg" className="w-full">
+                  <Send className="w-4 h-4 mr-2" />
+                  Submit Travel Request
+                </Button>
+              </form>
+            </motion.div>
+
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="text-center text-sm text-muted-foreground mt-6"
+            >
+              By submitting this request, you agree to our Terms of Service.
+              Your request will be reviewed by our team and the selected guide.
+            </motion.p>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default PlanTrip;
