@@ -26,7 +26,7 @@ export function Navbar() {
               <Compass className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-display text-xl font-semibold text-foreground">
-              Wanderlust
+              Wanderlust Guide
             </span>
           </Link>
 
