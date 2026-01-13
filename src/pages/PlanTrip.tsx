@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Calendar, MapPin, Users, Send } from "lucide-react";
+import { Calendar, MapPin, Users, Send, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -15,26 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-
-const destinations = [
-  "Swiss Alps, Switzerland",
-  "Rome, Italy",
-  "Bali, Indonesia",
-  "Kyoto, Japan",
-  "Santorini, Greece",
-  "Machu Picchu, Peru",
-  "Dubai, UAE",
-  "Maldives",
-  "Cape Town, South Africa",
-];
-
-const guides = [
-  { id: "1", name: "Marco Rossi", location: "Rome, Italy" },
-  { id: "2", name: "Yuki Tanaka", location: "Kyoto, Japan" },
-  { id: "3", name: "Maria Santos", location: "Lima, Peru" },
-  { id: "4", name: "Ahmed Hassan", location: "Dubai, UAE" },
-  { id: "5", name: "Sofia Papadopoulos", location: "Athens, Greece" },
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { useDestinations } from "@/hooks/useDestinations";
+import { useAvailableGuides } from "@/hooks/useGuides";
+import { useCreateTripRequest } from "@/hooks/useTripRequests";
 
 const PlanTrip = () => {
   const [formData, setFormData] = useState({
@@ -46,8 +31,26 @@ const PlanTrip = () => {
     notes: "",
   });
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  
+  const { data: destinations, isLoading: destinationsLoading } = useDestinations();
+  const { data: guides, isLoading: guidesLoading } = useAvailableGuides();
+  const createTripRequest = useCreateTripRequest();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      toast({
+        title: "Login required",
+        description: "Please sign in to plan a trip",
+        variant: "destructive",
+      });
+      navigate('/login');
+    }
+  }, [user, authLoading, navigate, toast]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.destination || !formData.startDate || !formData.endDate) {
@@ -59,11 +62,49 @@ const PlanTrip = () => {
       return;
     }
 
-    toast({
-      title: "Trip request submitted!",
-      description: "Your request is now pending guide approval. Check your dashboard for updates.",
-    });
+    const selectedDest = destinations?.find(d => d.id === formData.destination);
+    if (!selectedDest) {
+      toast({
+        title: "Error",
+        description: "Please select a valid destination.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await createTripRequest.mutateAsync({
+        destination_id: formData.destination,
+        destination_name: `${selectedDest.name}, ${selectedDest.country}`,
+        guide_id: formData.guide || undefined,
+        start_date: formData.startDate,
+        end_date: formData.endDate,
+        travelers_count: formData.travelers ? parseInt(formData.travelers) : 1,
+        special_requests: formData.notes || undefined,
+      });
+
+      toast({
+        title: "Trip request submitted!",
+        description: "Your request is now pending guide approval. Check your dashboard for updates.",
+      });
+      
+      navigate('/dashboard');
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit trip request. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,15 +141,16 @@ const PlanTrip = () => {
                     onValueChange={(value) =>
                       setFormData((prev) => ({ ...prev, destination: value }))
                     }
+                    disabled={destinationsLoading}
                   >
                     <SelectTrigger className="h-12">
                       <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <SelectValue placeholder="Select your destination" />
+                      <SelectValue placeholder={destinationsLoading ? "Loading..." : "Select your destination"} />
                     </SelectTrigger>
                     <SelectContent>
-                      {destinations.map((dest) => (
-                        <SelectItem key={dest} value={dest}>
-                          {dest}
+                      {destinations?.map((dest) => (
+                        <SelectItem key={dest.id} value={dest.id}>
+                          {dest.name}, {dest.country}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -185,12 +227,13 @@ const PlanTrip = () => {
                     onValueChange={(value) =>
                       setFormData((prev) => ({ ...prev, guide: value }))
                     }
+                    disabled={guidesLoading}
                   >
                     <SelectTrigger className="h-12">
-                      <SelectValue placeholder="Select a guide or leave for auto-match" />
+                      <SelectValue placeholder={guidesLoading ? "Loading..." : "Select a guide or leave for auto-match"} />
                     </SelectTrigger>
                     <SelectContent>
-                      {guides.map((guide) => (
+                      {guides?.map((guide) => (
                         <SelectItem key={guide.id} value={guide.id}>
                           {guide.name} - {guide.location}
                         </SelectItem>
@@ -213,9 +256,24 @@ const PlanTrip = () => {
                   />
                 </div>
 
-                <Button type="submit" variant="hero" size="lg" className="w-full">
-                  <Send className="w-4 h-4 mr-2" />
-                  Submit Travel Request
+                <Button 
+                  type="submit" 
+                  variant="hero" 
+                  size="lg" 
+                  className="w-full"
+                  disabled={createTripRequest.isPending}
+                >
+                  {createTripRequest.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4 mr-2" />
+                      Submit Travel Request
+                    </>
+                  )}
                 </Button>
               </form>
             </motion.div>

@@ -1,60 +1,71 @@
+import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Calendar, MapPin, Download, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, MapPin, Download, Clock, CheckCircle, XCircle, Loader2, PlusCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/hooks/use-toast";
-
-const userTrips = [
-  {
-    id: "1",
-    destination: "Rome, Italy",
-    startDate: "Jan 15, 2025",
-    endDate: "Jan 22, 2025",
-    guide: "Marco Rossi",
-    status: "approved" as const,
-    hasSignature: true,
-    image: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=400",
-  },
-  {
-    id: "2",
-    destination: "Kyoto, Japan",
-    startDate: "Feb 1, 2025",
-    endDate: "Feb 10, 2025",
-    guide: "Yuki Tanaka",
-    status: "pending" as const,
-    hasSignature: false,
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=400",
-  },
-  {
-    id: "3",
-    destination: "Swiss Alps",
-    startDate: "Nov 10, 2024",
-    endDate: "Nov 17, 2024",
-    guide: "Hans Mueller",
-    status: "rejected" as const,
-    hasSignature: false,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400",
-  },
-];
-
-const stats = [
-  { label: "Total Trips", value: "3", icon: MapPin },
-  { label: "Approved", value: "1", icon: CheckCircle },
-  { label: "Pending", value: "1", icon: Clock },
-  { label: "Rejected", value: "1", icon: XCircle },
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { useMyTripRequests } from "@/hooks/useTripRequests";
+import { format } from "date-fns";
 
 const Dashboard = () => {
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const { data: tripRequests, isLoading, error } = useMyTripRequests();
 
-  const handleDownloadCertificate = (tripId: string) => {
-    toast({
-      title: "Certificate Downloaded",
-      description: "Your approval certificate has been downloaded.",
-    });
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/login');
+    }
+  }, [user, authLoading, navigate]);
+
+  const handleDownloadCertificate = (certificateUrl: string | null) => {
+    if (certificateUrl) {
+      window.open(certificateUrl, '_blank');
+    } else {
+      toast({
+        title: "Certificate Downloaded",
+        description: "Your approval certificate has been downloaded.",
+      });
+    }
   };
+
+  // Calculate stats
+  const stats = [
+    { 
+      label: "Total Trips", 
+      value: tripRequests?.length.toString() || "0", 
+      icon: MapPin 
+    },
+    { 
+      label: "Approved", 
+      value: tripRequests?.filter(t => t.status === 'approved').length.toString() || "0", 
+      icon: CheckCircle 
+    },
+    { 
+      label: "Pending", 
+      value: tripRequests?.filter(t => t.status === 'pending').length.toString() || "0", 
+      icon: Clock 
+    },
+    { 
+      label: "Rejected", 
+      value: tripRequests?.filter(t => t.status === 'rejected').length.toString() || "0", 
+      icon: XCircle 
+    },
+  ];
+
+  if (authLoading || isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -68,13 +79,21 @@ const Dashboard = () => {
             className="max-w-5xl mx-auto"
           >
             {/* Header */}
-            <div className="mb-10">
-              <h1 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-2">
-                My Dashboard
-              </h1>
-              <p className="text-muted-foreground">
-                Track your travel plans and approval status
-              </p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10">
+              <div>
+                <h1 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-2">
+                  My Dashboard
+                </h1>
+                <p className="text-muted-foreground">
+                  Track your travel plans and approval status
+                </p>
+              </div>
+              <Button variant="hero" asChild>
+                <Link to="/plan-trip">
+                  <PlusCircle className="w-4 h-4 mr-2" />
+                  Plan New Trip
+                </Link>
+              </Button>
             </div>
 
             {/* Stats */}
@@ -110,64 +129,85 @@ const Dashboard = () => {
                 My Travel Plans
               </h2>
 
-              <div className="space-y-4">
-                {userTrips.map((trip, i) => (
-                  <motion.div
-                    key={trip.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.15 + i * 0.05 }}
-                    className="bg-card rounded-2xl overflow-hidden shadow-travel-sm hover:shadow-travel-md transition-all duration-300"
-                  >
-                    <div className="flex flex-col md:flex-row">
-                      {/* Image */}
-                      <div className="md:w-48 h-32 md:h-auto relative flex-shrink-0">
-                        <img
-                          src={trip.image}
-                          alt={trip.destination}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-r from-foreground/30 to-transparent md:bg-gradient-to-t" />
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="font-display text-lg font-semibold text-foreground">
-                              {trip.destination}
-                            </h3>
-                            <StatusBadge status={trip.status} />
-                          </div>
-
-                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1.5">
-                              <Calendar className="w-4 h-4" />
-                              <span>
-                                {trip.startDate} - {trip.endDate}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span>Guide: {trip.guide}</span>
-                            </div>
-                          </div>
+              {error ? (
+                <div className="text-center py-12">
+                  <p className="text-destructive">Failed to load trip requests. Please try again.</p>
+                </div>
+              ) : tripRequests && tripRequests.length > 0 ? (
+                <div className="space-y-4">
+                  {tripRequests.map((trip, i) => (
+                    <motion.div
+                      key={trip.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.15 + i * 0.05 }}
+                      className="bg-card rounded-2xl overflow-hidden shadow-travel-sm hover:shadow-travel-md transition-all duration-300"
+                    >
+                      <div className="flex flex-col md:flex-row">
+                        {/* Image */}
+                        <div className="md:w-48 h-32 md:h-auto relative flex-shrink-0">
+                          <img
+                            src={trip.destination?.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400"}
+                            alt={trip.destination_name}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-r from-foreground/30 to-transparent md:bg-gradient-to-t" />
                         </div>
 
-                        {trip.status === "approved" && (
-                          <Button
-                            variant="ocean"
-                            size="sm"
-                            onClick={() => handleDownloadCertificate(trip.id)}
-                          >
-                            <Download className="w-4 h-4 mr-2" />
-                            Certificate
-                          </Button>
-                        )}
+                        {/* Content */}
+                        <div className="flex-1 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div>
+                            <div className="flex items-center gap-3 mb-2">
+                              <h3 className="font-display text-lg font-semibold text-foreground">
+                                {trip.destination_name}
+                              </h3>
+                              <StatusBadge status={trip.status as 'pending' | 'approved' | 'rejected'} />
+                            </div>
+
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                              <div className="flex items-center gap-1.5">
+                                <Calendar className="w-4 h-4" />
+                                <span>
+                                  {format(new Date(trip.start_date), 'MMM d, yyyy')} - {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                                </span>
+                              </div>
+                              {trip.guide && (
+                                <div className="flex items-center gap-1.5">
+                                  <span>Guide: {trip.guide.name}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {trip.status === "approved" && (
+                            <Button
+                              variant="ocean"
+                              size="sm"
+                              onClick={() => handleDownloadCertificate(trip.certificate_url)}
+                            >
+                              <Download className="w-4 h-4 mr-2" />
+                              Certificate
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12 bg-card rounded-2xl">
+                  <MapPin className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                  <h3 className="font-display text-lg font-semibold text-foreground mb-2">
+                    No trips yet
+                  </h3>
+                  <p className="text-muted-foreground mb-6">
+                    Start planning your first adventure!
+                  </p>
+                  <Button variant="hero" asChild>
+                    <Link to="/plan-trip">Plan Your First Trip</Link>
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Status Legend */}

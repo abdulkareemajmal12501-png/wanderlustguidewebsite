@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Filter, MapPin } from "lucide-react";
+import { Search, Filter, MapPin, Loader2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { DestinationCard } from "@/components/DestinationCard";
@@ -13,102 +13,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const allDestinations = [
-  {
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-    name: "Swiss Alps",
-    country: "Switzerland",
-    description: "Majestic mountain peaks, pristine lakes, and charming villages await your discovery.",
-    rating: 4.9,
-    price: "$1,299",
-    region: "Europe",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800",
-    name: "Rome",
-    country: "Italy",
-    description: "Walk through centuries of history in the Eternal City with ancient ruins and Renaissance art.",
-    rating: 4.8,
-    price: "$899",
-    region: "Europe",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800",
-    name: "Bali",
-    country: "Indonesia",
-    description: "Tropical paradise with stunning temples, rice terraces, and vibrant culture.",
-    rating: 4.9,
-    price: "$799",
-    region: "Asia",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800",
-    name: "Kyoto",
-    country: "Japan",
-    description: "Ancient temples, traditional gardens, and the beauty of Japanese culture.",
-    rating: 4.9,
-    price: "$1,199",
-    region: "Asia",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?w=800",
-    name: "Santorini",
-    country: "Greece",
-    description: "Iconic white-washed buildings overlooking the stunning Aegean Sea.",
-    rating: 4.8,
-    price: "$999",
-    region: "Europe",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=800",
-    name: "Machu Picchu",
-    country: "Peru",
-    description: "Explore the ancient Incan citadel set high in the Andes Mountains.",
-    rating: 4.9,
-    price: "$1,499",
-    region: "South America",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800",
-    name: "Dubai",
-    country: "UAE",
-    description: "Modern marvels meet traditional culture in this desert metropolis.",
-    rating: 4.7,
-    price: "$1,099",
-    region: "Middle East",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?w=800",
-    name: "Maldives",
-    country: "Maldives",
-    description: "Crystal clear waters, overwater villas, and ultimate relaxation.",
-    rating: 4.9,
-    price: "$1,999",
-    region: "Asia",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1500259571355-332da5cb07aa?w=800",
-    name: "Cape Town",
-    country: "South Africa",
-    description: "Where mountains meet the sea with incredible wildlife nearby.",
-    rating: 4.8,
-    price: "$1,199",
-    region: "Africa",
-  },
-];
+import { useDestinations } from "@/hooks/useDestinations";
 
 const Destinations = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedRegion, setSelectedRegion] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  
+  const { data: destinations, isLoading, error } = useDestinations();
 
-  const filteredDestinations = allDestinations.filter((dest) => {
+  // Get unique categories from destinations
+  const categories = destinations 
+    ? [...new Set(destinations.map(d => d.category).filter(Boolean))]
+    : [];
+
+  const filteredDestinations = destinations?.filter((dest) => {
     const matchesSearch =
       dest.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       dest.country.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRegion = selectedRegion === "all" || dest.region === selectedRegion;
-    return matchesSearch && matchesRegion;
-  });
+    const matchesCategory = selectedCategory === "all" || dest.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  }) || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -148,20 +72,22 @@ const Destinations = () => {
                   className="pl-12 h-12 bg-background"
                 />
               </div>
-              <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-                <SelectTrigger className="w-full sm:w-48 h-12">
-                  <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder="Region" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Regions</SelectItem>
-                  <SelectItem value="Europe">Europe</SelectItem>
-                  <SelectItem value="Asia">Asia</SelectItem>
-                  <SelectItem value="South America">South America</SelectItem>
-                  <SelectItem value="Africa">Africa</SelectItem>
-                  <SelectItem value="Middle East">Middle East</SelectItem>
-                </SelectContent>
-              </Select>
+              {categories.length > 0 && (
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger className="w-full sm:w-48 h-12">
+                    <Filter className="w-4 h-4 mr-2" />
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat} value={cat!}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           </motion.div>
         </div>
@@ -170,36 +96,57 @@ const Destinations = () => {
       {/* Destinations Grid */}
       <section className="py-16">
         <div className="container mx-auto px-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-8">
-            <MapPin className="w-4 h-4" />
-            <span>{filteredDestinations.length} destinations found</span>
-          </div>
-
-          {filteredDestinations.length > 0 ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredDestinations.map((destination, i) => (
-                <DestinationCard key={i} {...destination} delay={i * 0.05} />
-              ))}
+          {isLoading ? (
+            <div className="flex justify-center items-center py-20">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-20">
+              <p className="text-destructive">Failed to load destinations. Please try again.</p>
             </div>
           ) : (
-            <div className="text-center py-20">
-              <MapPin className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
-              <h3 className="font-display text-xl font-semibold text-foreground mb-2">
-                No destinations found
-              </h3>
-              <p className="text-muted-foreground mb-6">
-                Try adjusting your search or filter criteria.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSelectedRegion("all");
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
+            <>
+              <div className="flex items-center gap-2 text-muted-foreground mb-8">
+                <MapPin className="w-4 h-4" />
+                <span>{filteredDestinations.length} destinations found</span>
+              </div>
+
+              {filteredDestinations.length > 0 ? (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {filteredDestinations.map((destination, i) => (
+                    <DestinationCard 
+                      key={destination.id} 
+                      image={destination.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800"}
+                      name={destination.name}
+                      country={destination.country}
+                      description={destination.description || ""}
+                      rating={destination.rating || 0}
+                      price={destination.price_from ? `$${destination.price_from}` : "Contact us"}
+                      delay={i * 0.05} 
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-20">
+                  <MapPin className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
+                  <h3 className="font-display text-xl font-semibold text-foreground mb-2">
+                    No destinations found
+                  </h3>
+                  <p className="text-muted-foreground mb-6">
+                    Try adjusting your search or filter criteria.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("all");
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
