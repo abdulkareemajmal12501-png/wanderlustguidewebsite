@@ -1,38 +1,12 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin, Users, Shield, Star, ChevronRight } from "lucide-react";
+import { ArrowRight, MapPin, Users, Shield, Star, ChevronRight, Loader2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { DestinationCard } from "@/components/DestinationCard";
+import { useFeaturedDestinations } from "@/hooks/useDestinations";
 import heroImage from "@/assets/hero-travel.jpg";
-
-const featuredDestinations = [
-  {
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-    name: "Swiss Alps",
-    country: "Switzerland",
-    description: "Majestic mountain peaks, pristine lakes, and charming villages await your discovery.",
-    rating: 4.9,
-    price: "$1,299",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800",
-    name: "Rome",
-    country: "Italy",
-    description: "Walk through centuries of history in the Eternal City with ancient ruins and Renaissance art.",
-    rating: 4.8,
-    price: "$899",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800",
-    name: "Bali",
-    country: "Indonesia",
-    description: "Tropical paradise with stunning temples, rice terraces, and vibrant culture.",
-    rating: 4.9,
-    price: "$799",
-  },
-];
 
 const stats = [
   { value: "500+", label: "Destinations" },
@@ -84,6 +58,8 @@ const testimonials = [
 ];
 
 const Index = () => {
+  const { data: featuredDestinations, isLoading } = useFeaturedDestinations();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -240,11 +216,26 @@ const Index = () => {
             </Button>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredDestinations.map((destination, i) => (
-              <DestinationCard key={i} {...destination} delay={i * 0.1} />
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {featuredDestinations?.map((destination, i) => (
+                <DestinationCard 
+                  key={destination.id} 
+                  image={destination.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800"}
+                  name={destination.name}
+                  country={destination.country}
+                  description={destination.description || ""}
+                  rating={destination.rating || 0}
+                  price={destination.price_from ? `$${destination.price_from}` : "Contact us"}
+                  delay={i * 0.1} 
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

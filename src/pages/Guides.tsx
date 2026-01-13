@@ -1,95 +1,29 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Users } from "lucide-react";
+import { Search, Users, Loader2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { GuideCard } from "@/components/GuideCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
-const guides = [
-  {
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300",
-    name: "Marco Rossi",
-    location: "Rome, Italy",
-    experience: "12 years",
-    rating: 4.9,
-    reviews: 342,
-    languages: ["English", "Italian", "Spanish"],
-    specialties: ["History", "Architecture", "Food Tours"],
-    available: true,
-  },
-  {
-    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300",
-    name: "Yuki Tanaka",
-    location: "Kyoto, Japan",
-    experience: "8 years",
-    rating: 4.9,
-    reviews: 256,
-    languages: ["English", "Japanese"],
-    specialties: ["Culture", "Temples", "Photography"],
-    available: true,
-  },
-  {
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300",
-    name: "Hans Mueller",
-    location: "Zurich, Switzerland",
-    experience: "15 years",
-    rating: 4.8,
-    reviews: 489,
-    languages: ["English", "German", "French"],
-    specialties: ["Alps", "Hiking", "Adventure"],
-    available: false,
-  },
-  {
-    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300",
-    name: "Maria Santos",
-    location: "Lima, Peru",
-    experience: "10 years",
-    rating: 4.9,
-    reviews: 312,
-    languages: ["English", "Spanish", "Portuguese"],
-    specialties: ["Machu Picchu", "History", "Trekking"],
-    available: true,
-  },
-  {
-    image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300",
-    name: "Ahmed Hassan",
-    location: "Dubai, UAE",
-    experience: "7 years",
-    rating: 4.7,
-    reviews: 198,
-    languages: ["English", "Arabic"],
-    specialties: ["City Tours", "Desert Safari", "Luxury"],
-    available: true,
-  },
-  {
-    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300",
-    name: "Sofia Papadopoulos",
-    location: "Athens, Greece",
-    experience: "11 years",
-    rating: 4.8,
-    reviews: 423,
-    languages: ["English", "Greek", "French"],
-    specialties: ["Ancient History", "Islands", "Gastronomy"],
-    available: true,
-  },
-];
+import { useGuides } from "@/hooks/useGuides";
 
 const Guides = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [showAvailableOnly, setShowAvailableOnly] = useState(false);
 
-  const filteredGuides = guides.filter((guide) => {
+  const { data: guides, isLoading, error } = useGuides();
+
+  const filteredGuides = guides?.filter((guide) => {
     const matchesSearch =
       guide.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       guide.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      guide.specialties.some((s) =>
+      (guide.specialties?.some((s) =>
         s.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    const matchesAvailable = !showAvailableOnly || guide.available;
+      ) ?? false);
+    const matchesAvailable = !showAvailableOnly || guide.is_available;
     return matchesSearch && matchesAvailable;
-  });
+  }) || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -144,36 +78,60 @@ const Guides = () => {
       {/* Guides List */}
       <section className="py-16">
         <div className="container mx-auto px-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-8">
-            <Users className="w-4 h-4" />
-            <span>{filteredGuides.length} guides found</span>
-          </div>
-
-          {filteredGuides.length > 0 ? (
-            <div className="grid lg:grid-cols-2 gap-6">
-              {filteredGuides.map((guide, i) => (
-                <GuideCard key={i} {...guide} delay={i * 0.05} />
-              ))}
+          {isLoading ? (
+            <div className="flex justify-center items-center py-20">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-20">
+              <p className="text-destructive">Failed to load guides. Please try again.</p>
             </div>
           ) : (
-            <div className="text-center py-20">
-              <Users className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
-              <h3 className="font-display text-xl font-semibold text-foreground mb-2">
-                No guides found
-              </h3>
-              <p className="text-muted-foreground mb-6">
-                Try adjusting your search criteria.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSearchQuery("");
-                  setShowAvailableOnly(false);
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
+            <>
+              <div className="flex items-center gap-2 text-muted-foreground mb-8">
+                <Users className="w-4 h-4" />
+                <span>{filteredGuides.length} guides found</span>
+              </div>
+
+              {filteredGuides.length > 0 ? (
+                <div className="grid lg:grid-cols-2 gap-6">
+                  {filteredGuides.map((guide, i) => (
+                    <GuideCard
+                      key={guide.id}
+                      image={guide.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300"}
+                      name={guide.name}
+                      location={guide.location}
+                      experience={`${guide.experience_years} years`}
+                      rating={guide.rating || 0}
+                      reviews={guide.reviews_count || 0}
+                      languages={guide.languages || []}
+                      specialties={guide.specialties || []}
+                      available={guide.is_available ?? true}
+                      delay={i * 0.05}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-20">
+                  <Users className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
+                  <h3 className="font-display text-xl font-semibold text-foreground mb-2">
+                    No guides found
+                  </h3>
+                  <p className="text-muted-foreground mb-6">
+                    Try adjusting your search criteria.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setShowAvailableOnly(false);
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
