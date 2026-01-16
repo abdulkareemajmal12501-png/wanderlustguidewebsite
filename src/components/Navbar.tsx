@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Compass, User, LogIn } from "lucide-react";
@@ -12,12 +12,12 @@ const navLinks = [
   { name: "Contact", path: "/contact" },
 ];
 
-export function Navbar() {
+export const Navbar = forwardRef<HTMLElement>(function Navbar(_, ref) {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-lg border-b border-border/50">
+    <nav ref={ref} className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-lg border-b border-border/50">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
@@ -119,4 +119,6 @@ export function Navbar() {
       </AnimatePresence>
     </nav>
   );
-}
+});
+
+Navbar.displayName = "Navbar";
