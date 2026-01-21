@@ -246,6 +246,13 @@ export type Database = {
             referencedRelation: "guides"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "trip_requests_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -268,7 +275,63 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      guides_public: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string | null
+          experience_years: number | null
+          id: string | null
+          is_available: boolean | null
+          is_verified: boolean | null
+          languages: string[] | null
+          location: string | null
+          name: string | null
+          rating: number | null
+          reviews_count: number | null
+          signature_url: string | null
+          specialties: string[] | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string | null
+          is_available?: boolean | null
+          is_verified?: boolean | null
+          languages?: string[] | null
+          location?: string | null
+          name?: string | null
+          rating?: number | null
+          reviews_count?: number | null
+          signature_url?: string | null
+          specialties?: string[] | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          experience_years?: number | null
+          id?: string | null
+          is_available?: boolean | null
+          is_verified?: boolean | null
+          languages?: string[] | null
+          location?: string | null
+          name?: string | null
+          rating?: number | null
+          reviews_count?: number | null
+          signature_url?: string | null
+          specialties?: string[] | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
