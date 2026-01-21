@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Compass, User, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -19,13 +21,15 @@ const Register = () => {
     agreeTerms: false,
   });
   const { toast } = useToast();
+  const { signUp } = useAuth();
+  const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Basic validation
@@ -47,6 +51,15 @@ const Register = () => {
       return;
     }
 
+    if (formData.password.length < 6) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 6 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!formData.agreeTerms) {
       toast({
         title: "Error",
@@ -56,11 +69,31 @@ const Register = () => {
       return;
     }
 
-    // Mock registration success
-    toast({
-      title: "Account created!",
-      description: "Welcome to Wanderlust. Start planning your adventure!",
-    });
+    setIsLoading(true);
+    try {
+      const { error } = await signUp(
+        formData.email,
+        formData.password,
+        formData.fullName,
+        formData.phone || undefined
+      );
+
+      if (error) {
+        toast({
+          title: "Registration failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Account created!",
+          description: "Welcome to Wanderlust. You can now sign in.",
+        });
+        navigate('/login');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -123,6 +156,7 @@ const Register = () => {
                   value={formData.fullName}
                   onChange={handleChange}
                   className="pl-11 h-12"
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -139,6 +173,7 @@ const Register = () => {
                   value={formData.email}
                   onChange={handleChange}
                   className="pl-11 h-12"
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -155,6 +190,7 @@ const Register = () => {
                   value={formData.phone}
                   onChange={handleChange}
                   className="pl-11 h-12"
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -171,6 +207,7 @@ const Register = () => {
                   value={formData.password}
                   onChange={handleChange}
                   className="pl-11 pr-11 h-12"
+                  disabled={isLoading}
                 />
                 <button
                   type="button"
@@ -198,6 +235,7 @@ const Register = () => {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   className="pl-11 h-12"
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -223,8 +261,8 @@ const Register = () => {
               </Label>
             </div>
 
-            <Button type="submit" variant="hero" size="lg" className="w-full">
-              Create Account
+            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={isLoading}>
+              {isLoading ? "Creating account..." : "Create Account"}
             </Button>
           </form>
 

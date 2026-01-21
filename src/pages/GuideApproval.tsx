@@ -1,58 +1,26 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { FileSignature, Upload, CheckCircle } from "lucide-react";
+import { FileSignature, Upload, CheckCircle, Loader2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TripRequestCard } from "@/components/TripRequestCard";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-
-interface TripRequest {
-  id: string;
-  userName: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  status: "pending" | "approved" | "rejected" | "review";
-  hasSignature: boolean;
-}
-
-const initialRequests: TripRequest[] = [
-  {
-    id: "1",
-    userName: "Sarah Mitchell",
-    destination: "Rome, Italy",
-    startDate: "Jan 15, 2025",
-    endDate: "Jan 22, 2025",
-    status: "pending",
-    hasSignature: false,
-  },
-  {
-    id: "2",
-    userName: "John Williams",
-    destination: "Kyoto, Japan",
-    startDate: "Feb 1, 2025",
-    endDate: "Feb 10, 2025",
-    status: "pending",
-    hasSignature: false,
-  },
-  {
-    id: "3",
-    userName: "Emily Chen",
-    destination: "Bali, Indonesia",
-    startDate: "Mar 5, 2025",
-    endDate: "Mar 12, 2025",
-    status: "pending",
-    hasSignature: false,
-  },
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { useGuideRequests, useUpdateTripStatus } from "@/hooks/useTripRequests";
+import { supabase } from "@/integrations/supabase/client";
 
 const GuideApproval = () => {
-  const [requests, setRequests] = useState<TripRequest[]>(initialRequests);
+  const { user } = useAuth();
+  const { data: requests, isLoading } = useGuideRequests();
+  const updateStatus = useUpdateTripStatus();
   const [signatureUploaded, setSignatureUploaded] = useState(false);
+  const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleApprove = (id: string) => {
+  const handleApprove = async (id: string) => {
     if (!signatureUploaded) {
       toast({
         title: "Signature Required",
@@ -62,39 +30,89 @@ const GuideApproval = () => {
       return;
     }
 
-    setRequests((prev) =>
-      prev.map((req) =>
-        req.id === id ? { ...req, status: "approved", hasSignature: true } : req
-      )
+    try {
+      await updateStatus.mutateAsync({ 
+        id, 
+        status: 'approved',
+        certificateUrl: signatureUrl || undefined
+      });
+      toast({
+        title: "Request Approved",
+        description: "The travel request has been approved with your signature.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to approve request. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    try {
+      await updateStatus.mutateAsync({ id, status: 'rejected' });
+      toast({
+        title: "Request Rejected",
+        description: "The travel request has been rejected.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reject request. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSignatureUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/signatures/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('user-uploads')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get signed URL since bucket is now private
+      const { data: signedData } = await supabase.storage
+        .from('user-uploads')
+        .createSignedUrl(fileName, 60 * 60 * 24 * 7); // 7 days
+
+      setSignatureUrl(signedData?.signedUrl || null);
+      setSignatureUploaded(true);
+      
+      toast({
+        title: "Signature Uploaded",
+        description: "Your digital signature has been saved.",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload signature. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const pendingRequests = requests?.filter((r) => r.status === "pending") || [];
+  const processedRequests = requests?.filter((r) => r.status !== "pending") || [];
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
     );
-
-    toast({
-      title: "Request Approved",
-      description: "The travel request has been approved with your signature.",
-    });
-  };
-
-  const handleReject = (id: string) => {
-    setRequests((prev) =>
-      prev.map((req) => (req.id === id ? { ...req, status: "rejected" } : req))
-    );
-
-    toast({
-      title: "Request Rejected",
-      description: "The travel request has been rejected.",
-    });
-  };
-
-  const handleSignatureUpload = () => {
-    setSignatureUploaded(true);
-    toast({
-      title: "Signature Uploaded",
-      description: "Your digital signature has been saved.",
-    });
-  };
-
-  const pendingRequests = requests.filter((r) => r.status === "pending");
-  const processedRequests = requests.filter((r) => r.status !== "pending");
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -145,19 +163,26 @@ const GuideApproval = () => {
                     </div>
                   ) : (
                     <div className="flex flex-col sm:flex-row gap-3">
-                      <div className="flex-1 border-2 border-dashed border-border rounded-xl p-6 text-center bg-muted/30">
-                        <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                      <div 
+                        className="flex-1 border-2 border-dashed border-border rounded-xl p-6 text-center bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {isUploading ? (
+                          <Loader2 className="w-8 h-8 text-primary mx-auto mb-2 animate-spin" />
+                        ) : (
+                          <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                        )}
                         <p className="text-sm text-muted-foreground">
-                          Drag & drop signature image or click to browse
+                          {isUploading ? "Uploading..." : "Click to upload signature image"}
                         </p>
                       </div>
-                      <Button
-                        variant="ocean"
-                        className="sm:self-center"
-                        onClick={handleSignatureUpload}
-                      >
-                        Upload Signature
-                      </Button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleSignatureUpload}
+                      />
                     </div>
                   )}
                 </div>
@@ -175,7 +200,13 @@ const GuideApproval = () => {
                   {pendingRequests.map((request, i) => (
                     <TripRequestCard
                       key={request.id}
-                      {...request}
+                      id={request.id}
+                      userName="Traveler"
+                      destination={request.destination_name}
+                      startDate={new Date(request.start_date).toLocaleDateString()}
+                      endDate={new Date(request.end_date).toLocaleDateString()}
+                      status={request.status as "pending" | "approved" | "rejected"}
+                      hasSignature={!!request.certificate_url}
                       showActions
                       onApprove={() => handleApprove(request.id)}
                       onReject={() => handleReject(request.id)}
@@ -206,7 +237,13 @@ const GuideApproval = () => {
                   {processedRequests.map((request, i) => (
                     <TripRequestCard
                       key={request.id}
-                      {...request}
+                      id={request.id}
+                      userName="Traveler"
+                      destination={request.destination_name}
+                      startDate={new Date(request.start_date).toLocaleDateString()}
+                      endDate={new Date(request.end_date).toLocaleDateString()}
+                      status={request.status as "pending" | "approved" | "rejected"}
+                      hasSignature={!!request.certificate_url}
                       delay={i * 0.1}
                     />
                   ))}
