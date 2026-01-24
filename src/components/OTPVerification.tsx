@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Mail, ArrowLeft, RefreshCw } from "lucide-react";
+import { Mail, ArrowLeft, RefreshCw, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   InputOTP,
@@ -9,8 +9,12 @@ import {
   InputOTPSeparator,
 } from "@/components/ui/input-otp";
 
+type VerificationMethod = "email" | "phone";
+
 interface OTPVerificationProps {
-  email: string;
+  email?: string;
+  phone?: string;
+  method: VerificationMethod;
   onVerify: (otp: string) => Promise<void>;
   onResend: () => Promise<void>;
   onBack: () => void;
@@ -19,6 +23,8 @@ interface OTPVerificationProps {
 
 const OTPVerification = ({
   email,
+  phone,
+  method,
   onVerify,
   onResend,
   onBack,
@@ -56,6 +62,10 @@ const OTPVerification = ({
     }
   };
 
+  const isEmail = method === "email";
+  const destination = isEmail ? email : phone;
+  const Icon = isEmail ? Mail : Phone;
+
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -71,15 +81,15 @@ const OTPVerification = ({
       </button>
 
       <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
-        <Mail className="w-8 h-8 text-primary" />
+        <Icon className="w-8 h-8 text-primary" />
       </div>
 
       <h1 className="font-display text-3xl font-bold text-foreground mb-2">
-        Verify your email
+        Verify your {isEmail ? "email" : "phone number"}
       </h1>
       <p className="text-muted-foreground mb-8">
         We've sent a 6-digit verification code to{" "}
-        <span className="font-medium text-foreground">{email}</span>
+        <span className="font-medium text-foreground">{destination}</span>
       </p>
 
       <div className="space-y-6">
@@ -111,7 +121,7 @@ const OTPVerification = ({
           className="w-full"
           disabled={otp.length !== 6 || isLoading}
         >
-          {isLoading ? "Verifying..." : "Verify Email"}
+          {isLoading ? "Verifying..." : `Verify ${isEmail ? "Email" : "Phone"}`}
         </Button>
 
         <div className="text-center">

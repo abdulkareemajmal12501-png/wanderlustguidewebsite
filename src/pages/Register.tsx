@@ -10,13 +10,22 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { OTPVerification } from "@/components/OTPVerification";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type RegistrationStep = "form" | "otp";
+type VerificationMethod = "email" | "phone";
 
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState<RegistrationStep>("form");
+  const [verificationMethod, setVerificationMethod] = useState<VerificationMethod>("email");
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -42,6 +51,15 @@ const Register = () => {
       toast({
         title: "Error",
         description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (verificationMethod === "phone" && !formData.phone) {
+      toast({
+        title: "Error",
+        description: "Please enter your phone number for phone verification.",
         variant: "destructive",
       });
       return;
@@ -76,25 +94,53 @@ const Register = () => {
 
     setIsLoading(true);
     try {
-      const { error } = await signUp(
-        formData.email,
-        formData.password,
-        formData.fullName,
-        formData.phone || undefined
-      );
+      if (verificationMethod === "phone") {
+        // Phone verification flow
+        const { error } = await supabase.auth.signInWithOtp({
+          phone: formData.phone,
+          options: {
+            data: {
+              full_name: formData.fullName,
+              email: formData.email,
+            },
+          },
+        });
 
-      if (error) {
-        toast({
-          title: "Registration failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        if (error) {
+          toast({
+            title: "Failed to send code",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Verification code sent!",
+            description: "Please check your phone for the SMS code.",
+          });
+          setStep("otp");
+        }
       } else {
-        toast({
-          title: "Verification code sent!",
-          description: "Please check your email for the verification code.",
-        });
-        setStep("otp");
+        // Email verification flow
+        const { error } = await signUp(
+          formData.email,
+          formData.password,
+          formData.fullName,
+          formData.phone || undefined
+        );
+
+        if (error) {
+          toast({
+            title: "Registration failed",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Verification code sent!",
+            description: "Please check your email for the verification code.",
+          });
+          setStep("otp");
+        }
       }
     } finally {
       setIsLoading(false);
@@ -104,24 +150,56 @@ const Register = () => {
   const handleVerifyOTP = async (otp: string) => {
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({
-        email: formData.email,
-        token: otp,
-        type: "signup",
-      });
+      if (verificationMethod === "phone") {
+        const { error } = await supabase.auth.verifyOtp({
+          phone: formData.phone,
+          token: otp,
+          type: "sms",
+        });
 
-      if (error) {
-        toast({
-          title: "Verification failed",
-          description: error.message,
-          variant: "destructive",
-        });
+        if (error) {
+          toast({
+            title: "Verification failed",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          // After phone verification, update the user with email and password
+          const { error: updateError } = await supabase.auth.updateUser({
+            email: formData.email,
+            password: formData.password,
+          });
+
+          if (updateError) {
+            console.error("Failed to update user:", updateError);
+          }
+
+          toast({
+            title: "Phone verified!",
+            description: "Welcome to Wanderlust. You are now signed in.",
+          });
+          navigate("/");
+        }
       } else {
-        toast({
-          title: "Email verified!",
-          description: "Welcome to Wanderlust. You are now signed in.",
+        const { error } = await supabase.auth.verifyOtp({
+          email: formData.email,
+          token: otp,
+          type: "signup",
         });
-        navigate("/");
+
+        if (error) {
+          toast({
+            title: "Verification failed",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Email verified!",
+            description: "Welcome to Wanderlust. You are now signed in.",
+          });
+          navigate("/");
+        }
       }
     } finally {
       setIsLoading(false);
@@ -130,22 +208,41 @@ const Register = () => {
 
   const handleResendOTP = async () => {
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: formData.email,
-      });
+      if (verificationMethod === "phone") {
+        const { error } = await supabase.auth.signInWithOtp({
+          phone: formData.phone,
+        });
 
-      if (error) {
-        toast({
-          title: "Failed to resend code",
-          description: error.message,
-          variant: "destructive",
-        });
+        if (error) {
+          toast({
+            title: "Failed to resend code",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Code resent!",
+            description: "Please check your phone for the new SMS code.",
+          });
+        }
       } else {
-        toast({
-          title: "Code resent!",
-          description: "Please check your email for the new verification code.",
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email: formData.email,
         });
+
+        if (error) {
+          toast({
+            title: "Failed to resend code",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Code resent!",
+            description: "Please check your email for the new verification code.",
+          });
+        }
       }
     } catch {
       toast({
@@ -174,7 +271,7 @@ const Register = () => {
             <p className="text-primary-foreground/80 max-w-md">
               {step === "form"
                 ? "Create your account and unlock access to expert guides, curated destinations, and unforgettable experiences."
-                : "Just one more step to verify your email and start your journey with us."}
+                : `Just one more step to verify your ${verificationMethod === "email" ? "email" : "phone number"} and start your journey with us.`}
             </p>
           </div>
         </div>
@@ -185,6 +282,8 @@ const Register = () => {
         {step === "otp" ? (
           <OTPVerification
             email={formData.email}
+            phone={formData.phone}
+            method={verificationMethod}
             onVerify={handleVerifyOTP}
             onResend={handleResendOTP}
             onBack={() => setStep("form")}
@@ -249,7 +348,9 @@ const Register = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone (Optional)</Label>
+                <Label htmlFor="phone">
+                  Phone {verificationMethod === "phone" ? "*" : "(Optional)"}
+                </Label>
                 <div className="relative">
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -263,6 +364,32 @@ const Register = () => {
                     disabled={isLoading}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Verification Method</Label>
+                <Select
+                  value={verificationMethod}
+                  onValueChange={(value: VerificationMethod) => setVerificationMethod(value)}
+                >
+                  <SelectTrigger className="h-12">
+                    <SelectValue placeholder="Select verification method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="email">
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4" />
+                        <span>Email Verification</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="phone">
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4" />
+                        <span>Phone Verification (SMS)</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
