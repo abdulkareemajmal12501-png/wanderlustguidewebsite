@@ -120,24 +120,27 @@ const Register = () => {
           setStep("otp");
         }
       } else {
-        // Email verification flow
-        const { error } = await signUp(
-          formData.email,
-          formData.password,
-          formData.fullName,
-          formData.phone || undefined
-        );
+        // Email OTP verification flow
+        const { error } = await supabase.auth.signInWithOtp({
+          email: formData.email,
+          options: {
+            data: {
+              full_name: formData.fullName,
+              phone: formData.phone || null,
+            },
+          },
+        });
 
         if (error) {
           toast({
-            title: "Registration failed",
+            title: "Failed to send code",
             description: error.message,
             variant: "destructive",
           });
         } else {
           toast({
             title: "Verification code sent!",
-            description: "Please check your email for the verification code.",
+            description: "Please check your email for the 6-digit code.",
           });
           setStep("otp");
         }
@@ -184,7 +187,7 @@ const Register = () => {
         const { error } = await supabase.auth.verifyOtp({
           email: formData.email,
           token: otp,
-          type: "signup",
+          type: "email",
         });
 
         if (error) {
@@ -194,6 +197,15 @@ const Register = () => {
             variant: "destructive",
           });
         } else {
+          // After email OTP verification, update the user with password
+          const { error: updateError } = await supabase.auth.updateUser({
+            password: formData.password,
+          });
+
+          if (updateError) {
+            console.error("Failed to set password:", updateError);
+          }
+
           toast({
             title: "Email verified!",
             description: "Welcome to Wanderlust. You are now signed in.",
@@ -226,8 +238,7 @@ const Register = () => {
           });
         }
       } else {
-        const { error } = await supabase.auth.resend({
-          type: "signup",
+        const { error } = await supabase.auth.signInWithOtp({
           email: formData.email,
         });
 
@@ -240,7 +251,7 @@ const Register = () => {
         } else {
           toast({
             title: "Code resent!",
-            description: "Please check your email for the new verification code.",
+            description: "Please check your email for the new 6-digit code.",
           });
         }
       }
