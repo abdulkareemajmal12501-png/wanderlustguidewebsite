@@ -120,29 +120,26 @@ const Register = () => {
           setStep("otp");
         }
       } else {
-        // Email OTP verification flow
-        const { error } = await supabase.auth.signInWithOtp({
-          email: formData.email,
-          options: {
-            data: {
-              full_name: formData.fullName,
-              phone: formData.phone || null,
-            },
-          },
-        });
+        // Email + password signup (auto-confirmed)
+        const { error } = await signUp(
+          formData.email,
+          formData.password,
+          formData.fullName,
+          formData.phone || undefined
+        );
 
         if (error) {
           toast({
-            title: "Failed to send code",
+            title: "Registration failed",
             description: error.message,
             variant: "destructive",
           });
         } else {
           toast({
-            title: "Verification code sent!",
-            description: "Please check your email for the 6-digit code.",
+            title: "Account created!",
+            description: "Welcome to Wanderlust. You are now signed in.",
           });
-          setStep("otp");
+          navigate("/");
         }
       }
     } finally {
@@ -390,13 +387,13 @@ const Register = () => {
                     <SelectItem value="email">
                       <div className="flex items-center gap-2">
                         <Mail className="w-4 h-4" />
-                        <span>Email Verification</span>
+                        <span>Email + Password (Instant)</span>
                       </div>
                     </SelectItem>
                     <SelectItem value="phone">
                       <div className="flex items-center gap-2">
                         <Phone className="w-4 h-4" />
-                        <span>Phone Verification (SMS)</span>
+                        <span>Phone Verification (SMS OTP)</span>
                       </div>
                     </SelectItem>
                   </SelectContent>
