@@ -38,6 +38,20 @@ const Register = () => {
   const { signUp } = useAuth();
   const navigate = useNavigate();
 
+  // Format phone number to E.164 format
+  const formatPhoneE164 = (phone: string): string => {
+    // Remove all non-digit characters except leading +
+    let cleaned = phone.replace(/[^\d+]/g, '');
+    
+    // Ensure it starts with +
+    if (cleaned && !cleaned.startsWith('+')) {
+      // Assume it needs a + prefix
+      cleaned = '+' + cleaned;
+    }
+    
+    return cleaned;
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -56,13 +70,26 @@ const Register = () => {
       return;
     }
 
-    if (verificationMethod === "phone" && !formData.phone) {
-      toast({
-        title: "Error",
-        description: "Please enter your phone number for phone verification.",
-        variant: "destructive",
-      });
-      return;
+    if (verificationMethod === "phone") {
+      if (!formData.phone) {
+        toast({
+          title: "Error",
+          description: "Please enter your phone number for phone verification.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Validate phone format (must be E.164: +[country code][number])
+      const formattedPhone = formatPhoneE164(formData.phone);
+      if (!/^\+[1-9]\d{6,14}$/.test(formattedPhone)) {
+        toast({
+          title: "Invalid Phone Format",
+          description: "Please use international format: +[country code][number] (e.g., +919876543210)",
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     if (formData.password !== formData.confirmPassword) {
@@ -95,9 +122,11 @@ const Register = () => {
     setIsLoading(true);
     try {
       if (verificationMethod === "phone") {
-        // Phone verification flow
+        // Phone verification flow - format phone to E.164
+        const formattedPhone = formatPhoneE164(formData.phone);
+        
         const { error } = await supabase.auth.signInWithOtp({
-          phone: formData.phone,
+          phone: formattedPhone,
           options: {
             data: {
               full_name: formData.fullName,
@@ -107,15 +136,26 @@ const Register = () => {
         });
 
         if (error) {
+          let errorMessage = error.message;
+          
+          // Provide more helpful error messages
+          if (error.message.includes('Phone provider')) {
+            errorMessage = "Phone authentication is not enabled. Please contact support or use email registration.";
+          } else if (error.message.includes('Invalid phone')) {
+            errorMessage = "Invalid phone number. Please use format: +[country code][number] (e.g., +919876543210)";
+          }
+          
           toast({
             title: "Failed to send code",
-            description: error.message,
+            description: errorMessage,
             variant: "destructive",
           });
         } else {
+          // Update formData with formatted phone for verification step
+          setFormData(prev => ({ ...prev, phone: formattedPhone }));
           toast({
             title: "Verification code sent!",
-            description: "Please check your phone for the SMS code.",
+            description: `SMS sent to ${formattedPhone}. Please enter the 6-digit code.`,
           });
           setStep("otp");
         }
@@ -365,7 +405,7 @@ const Register = () => {
                     id="phone"
                     name="phone"
                     type="tel"
-                    placeholder="+1 (555) 123-4567"
+                    placeholder="+919876543210"
                     value={formData.phone}
                     onChange={handleChange}
                     className="pl-11 h-12"
