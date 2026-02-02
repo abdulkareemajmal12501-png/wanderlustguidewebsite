@@ -13,6 +13,7 @@ import Register from "./pages/Register";
 import PlanTrip from "./pages/PlanTrip";
 import GuideApproval from "./pages/GuideApproval";
 import Dashboard from "./pages/Dashboard";
+import ProfileSettings from "./pages/ProfileSettings";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
@@ -44,6 +45,11 @@ const App = () => (
             <Route path="/dashboard" element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/profile" element={
+              <ProtectedRoute>
+                <ProfileSettings />
               </ProtectedRoute>
             } />
             <Route path="/contact" element={<Contact />} />
