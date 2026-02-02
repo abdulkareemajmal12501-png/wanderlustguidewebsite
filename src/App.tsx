@@ -10,6 +10,7 @@ import Destinations from "./pages/Destinations";
 import Guides from "./pages/Guides";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
 import PlanTrip from "./pages/PlanTrip";
 import GuideApproval from "./pages/GuideApproval";
 import Dashboard from "./pages/Dashboard";
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/guides" element={<Guides />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/plan-trip" element={
               <ProtectedRoute>
                 <PlanTrip />

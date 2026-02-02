@@ -136,7 +136,7 @@ const Login = () => {
                 </Label>
               </div>
               <a
-                href="#"
+                href="/forgot-password"
                 className="text-sm text-primary hover:underline"
               >
                 Forgot password?
