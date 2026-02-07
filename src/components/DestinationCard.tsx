@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
 import { MapPin, Star, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 interface DestinationCardProps {
+  id: string;
   image: string;
   name: string;
   country: string;
@@ -13,6 +15,7 @@ interface DestinationCardProps {
 }
 
 const DestinationCard = ({
+  id,
   image,
   name,
   country,
@@ -21,6 +24,7 @@ const DestinationCard = ({
   price,
   delay = 0,
 }: DestinationCardProps) => {
+  const navigate = useNavigate();
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -65,7 +69,11 @@ const DestinationCard = ({
           {description}
         </p>
 
-        <Button variant="ghost" className="p-0 h-auto text-primary hover:text-ocean-light group/btn">
+        <Button
+          variant="ghost"
+          className="p-0 h-auto text-primary hover:text-ocean-light group/btn"
+          onClick={() => navigate(`/destinations/${id}`)}
+        >
           Explore
           <ArrowRight className="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" />
         </Button>
