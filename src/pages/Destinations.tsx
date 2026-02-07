@@ -115,7 +115,8 @@ const Destinations = () => {
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {filteredDestinations.map((destination, i) => (
                     <DestinationCard 
-                      key={destination.id} 
+                      key={destination.id}
+                      id={destination.id}
                       image={destination.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800"}
                       name={destination.name}
                       country={destination.country}
