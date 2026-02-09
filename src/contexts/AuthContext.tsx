@@ -12,6 +12,8 @@ interface AuthContextType {
   role: AppRole | null;
   signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithOTP: (email: string) => Promise<void>;
+  verifyOTP: (email: string, token: string) => Promise<{ user: User; session: Session }>;
   signOut: () => Promise<void>;
 }
 
@@ -95,6 +97,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error as Error | null };
   };
 
+  const signInWithOTP = async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+    });
+
+    if (error) throw error;
+  };
+
+  const verifyOTP = async (email: string, token: string) => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'email',
+    });
+
+    if (error) throw error;
+    return data as { user: User; session: Session };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setRole(null);
@@ -108,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       signUp,
       signIn,
+      signInWithOTP,
+      verifyOTP,
       signOut,
     }}>
       {children}

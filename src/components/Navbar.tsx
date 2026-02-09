@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Compass, User, LogIn, LogOut, Settings } from "lucide-react";
+import { Menu, X, User, LogIn, LogOut, Settings, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,22 +28,20 @@ export function Navbar() {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/');
+    navigate("/");
   };
 
   const getInitials = (email: string) => {
-    return email?.substring(0, 2).toUpperCase() || 'U';
+    return email?.substring(0, 2).toUpperCase() || "U";
   };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-lg border-b border-border/50">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 lg:h-20">
-          {/* Logo */}
+          {/* Logo restored with compass icon */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center shadow-travel-sm group-hover:shadow-glow transition-shadow duration-300">
-              <Compass className="w-5 h-5 text-primary-foreground" />
-            </div>
+            <Compass className="w-6 h-6 text-primary group-hover:rotate-45 transition-transform duration-300" />
             <span className="font-display text-xl font-semibold text-foreground">
               Wanderlust Guide
             </span>
@@ -73,12 +70,20 @@ export function Navbar() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0">
-                    <Avatar className="h-10 w-10 border-2 border-primary/20">
-                      <AvatarImage src="" alt={user.email || ''} />
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        {getInitials(user.email || '')}
-                      </AvatarFallback>
-                    </Avatar>
+                    {user.photoURL ? (
+                      <img
+                        src={user.photoURL}
+                        alt="avatar"
+                        className="h-10 w-10 rounded-full object-cover border-2 border-primary/20"
+                        onError={(e: any) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-primary/10 text-primary font-medium flex items-center justify-center border-2 border-primary/20">
+                        {getInitials(user.email || "")}
+                      </div>
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -131,11 +136,7 @@ export function Navbar() {
             onClick={() => setIsOpen(!isOpen)}
             className="lg:hidden p-2 rounded-lg hover:bg-muted transition-colors"
           >
-            {isOpen ? (
-              <X className="w-6 h-6 text-foreground" />
-            ) : (
-              <Menu className="w-6 h-6 text-foreground" />
-            )}
+            {isOpen ? <X className="w-6 h-6 text-foreground" /> : <Menu className="w-6 h-6 text-foreground" />}
           </button>
         </div>
       </div>
@@ -164,7 +165,7 @@ export function Navbar() {
                   {link.name}
                 </Link>
               ))}
-              
+
               {user ? (
                 <div className="pt-4 border-t border-border space-y-2">
                   <Link
@@ -175,28 +176,22 @@ export function Navbar() {
                     <Settings className="w-4 h-4" />
                     Profile Settings
                   </Link>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full" 
-                    onClick={() => {
-                      handleSignOut();
-                      setIsOpen(false);
-                    }}
-                  >
+                  <Button variant="outline" size="sm" className="w-full" onClick={handleSignOut}>
                     <LogOut className="w-4 h-4 mr-2" />
                     Log out
                   </Button>
                 </div>
               ) : (
                 <div className="pt-4 border-t border-border flex gap-3">
-                  <Button variant="outline" size="sm" className="flex-1" asChild>
-                    <Link to="/login" onClick={() => setIsOpen(false)}>
+                  <Button variant="ghost" size="sm" asChild className="w-1/2">
+                    <Link to="/login">
+                      <LogIn className="w-4 h-4 mr-2" />
                       Login
                     </Link>
                   </Button>
-                  <Button variant="hero" size="sm" className="flex-1" asChild>
-                    <Link to="/register" onClick={() => setIsOpen(false)}>
+                  <Button variant="hero" size="sm" asChild className="w-1/2">
+                    <Link to="/register">
+                      <User className="w-4 h-4 mr-2" />
                       Register
                     </Link>
                   </Button>
