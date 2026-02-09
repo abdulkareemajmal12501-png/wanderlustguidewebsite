@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, fullName: string, phone?: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = "https://poetic-pothos-c3a312.netlify.app/auth/callback";
     
     const { error } = await supabase.auth.signUp({
       email,
