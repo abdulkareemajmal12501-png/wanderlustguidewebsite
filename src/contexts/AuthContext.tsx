@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: "https://poetic-pothos-c3a312.netlify.app/auth/callback",
+        emailRedirectTo: "https://poetic-pothos-c3a312.netlify.app/auth/callback".
       },
       });
 
