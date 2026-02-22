@@ -97,213 +97,216 @@ export default function Login() {
             </p>
           </div>
 
-          {!otpSent ? (
-            <>
-              {loginMethod === "password" ? (
-                <form onSubmit={handlePasswordLogin} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-foreground">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        type="email"
-                        placeholder="your@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-foreground">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        type="password"
-                        placeholder="Enter your password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {error && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
-                      {error}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={loading}
-                    size="lg"
-                  >
-                    {loading ? "Signing in..." : "Sign In"}
-                  </Button>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    <button
-                      type="button"
-                      onClick={() => setLoginMethod("otp")}
-                      className="text-primary hover:underline font-medium"
-                    >
-                      Login with OTP instead
-                    </button>
-                  </div>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    <button
-                      type="button"
-                      onClick={() => navigate("/forgot-password")}
-                      className="text-primary hover:underline font-medium"
-                    >
-                      Forgot Password?
-                    </button>
-                  </div>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    Don't have an account?{" "}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/register")}
-                      className="text-primary hover:underline font-medium"
-                    >
-                      Sign up
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <form onSubmit={handleSendOTP} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-foreground">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
-                      <Input
-                        type="email"
-                        placeholder="your@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {error && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
-                      {error}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={loading}
-                    size="lg"
-                  >
-                    {loading ? "Sending OTP..." : "Send OTP"}
-                  </Button>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    <button
-                      type="button"
-                      onClick={() => setLoginMethod("password")}
-                      className="text-primary hover:underline font-medium"
-                    >
-                      Login with Password instead
-                    </button>
-                  </div>
-
-                  <div className="text-center text-sm text-muted-foreground">
-                    Don't have an account?{" "}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/register")}
-                      className="text-primary hover:underline font-medium"
-                    >
-                      Sign up
-                    </button>
-                  </div>
-                </form>
-              )}
-            </>
-          ) : (
-            <form onSubmit={handleVerifyOTP} className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-foreground">
-                  Email
-                </label>
-                <Input
-                  type="email"
-                  value={email}
-                  disabled
-                  className="bg-muted opacity-60"
-                />
+          <div className="space-y-4">
+            <div className="text-center">
+              <h2 className="text-lg font-semibold mb-4">Choose Login Method</h2>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={loginMethod === "password" ? "default" : "outline"}
+                  className="flex-1"
+                  onClick={() => {
+                    setLoginMethod("password");
+                    setOtpSent(false);
+                    setOtp("");
+                    setError("");
+                  }}
+                >
+                  Email & Password
+                </Button>
+                <Button
+                  type="button"
+                  variant={loginMethod === "otp" ? "default" : "outline"}
+                  className="flex-1"
+                  onClick={() => {
+                    setLoginMethod("otp");
+                    setOtpSent(false);
+                    setOtp("");
+                    setError("");
+                  }}
+                >
+                  OTP Login
+                </Button>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-foreground">
-                  6-Digit OTP
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
+            {!otpSent ? (
+              <>
+                {loginMethod === "password" ? (
+                  <form onSubmit={handlePasswordLogin} className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-foreground">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
+                        <Input
+                          type="email"
+                          placeholder="your@email.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-foreground">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
+                        <Input
+                          type="password"
+                          placeholder="Enter your password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
+                        {error}
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={loading}
+                      size="lg"
+                    >
+                      {loading ? "Signing in..." : "Sign In"}
+                    </Button>
+
+                    <div className="text-center text-sm text-muted-foreground">
+                      <button
+                        type="button"
+                        onClick={() => navigate("/forgot-password")}
+                        className="text-primary hover:underline font-medium"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleSendOTP} className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-foreground">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
+                        <Input
+                          type="email"
+                          placeholder="your@email.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
+                        {error}
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={loading}
+                      size="lg"
+                    >
+                      {loading ? "Sending OTP..." : "Send OTP"}
+                    </Button>
+                  </form>
+                )}
+              </>
+            ) : (
+              <form onSubmit={handleVerifyOTP} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-foreground">
+                    Email
+                  </label>
                   <Input
-                    type="text"
-                    placeholder="000000"
-                    value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    maxLength={6}
-                    className="pl-10 text-center tracking-widest text-lg"
-                    required
+                    type="email"
+                    value={email}
+                    disabled
+                    className="bg-muted opacity-60"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Check your email for the OTP code
-                </p>
-              </div>
 
-              {error && (
-                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
-                  {error}
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-foreground">
+                    6-Digit OTP
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="000000"
+                      value={otp}
+                      onChange={(e) =>
+                        setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      maxLength={6}
+                      className="pl-10 text-center tracking-widest text-lg"
+                      required
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Check your email for the OTP code
+                  </p>
                 </div>
-              )}
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading}
-                size="lg"
-              >
-                {loading ? "Verifying..." : "Verify OTP"}
-              </Button>
+                {error && (
+                  <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
+                    {error}
+                  </div>
+                )}
 
-              <Button
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={loading}
+                  size="lg"
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp("");
+                    setError("");
+                  }}
+                >
+                  Change Email
+                </Button>
+              </form>
+            )}
+
+            <div className="text-center text-sm text-muted-foreground">
+              Don't have an account?{" "}
+              <button
                 type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setOtpSent(false);
-                  setOtp("");
-                  setError("");
-                }}
+                onClick={() => navigate("/register")}
+                className="text-primary hover:underline font-medium"
               >
-                Change Email
-              </Button>
-            </form>
-          )}
+                Sign up
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
