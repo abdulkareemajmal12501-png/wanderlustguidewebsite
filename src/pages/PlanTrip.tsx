@@ -89,13 +89,13 @@ const PlanTrip = () => {
       });
       
       navigate('/dashboard');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to submit trip request. Please try again.";
       toast({
         title: "Error",
-        description: error.message || "Failed to submit trip request. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
-    }
   };
 
   if (authLoading) {

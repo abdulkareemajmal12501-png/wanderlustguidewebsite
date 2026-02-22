@@ -75,7 +75,7 @@ export function Navbar() {
                         src={user.photoURL}
                         alt="avatar"
                         className="h-10 w-10 rounded-full object-cover border-2 border-primary/20"
-                        onError={(e: any) => {
+                        onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
                           e.currentTarget.style.display = "none";
                         }}
                       />

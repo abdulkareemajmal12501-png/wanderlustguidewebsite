@@ -73,20 +73,18 @@ const ForgotPassword = () => {
     setIsLoading(true);
     try {
       if (recoveryMethod === "email") {
-        // For email, use Supabase's built-in password reset
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
+        // For email, send OTP
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
         });
 
         if (error) throw error;
 
         toast({
-          title: "Reset Link Sent",
-          description: "Check your email for the password reset link.",
+          title: "OTP Sent",
+          description: `Verification code sent to ${email}`,
         });
-        
-        // For email, we don't have OTP flow - redirect to login
-        navigate('/login');
+        setStep("otp");
       } else {
         // For phone, send OTP
         const formattedPhone = formatPhoneE164(phone);
@@ -110,11 +108,12 @@ const ForgotPassword = () => {
         });
         setStep("otp");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error sending reset code:', error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to send reset code. Please try again.";
       toast({
         title: "Error",
-        description: error.message || "Failed to send reset code. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -136,25 +135,37 @@ const ForgotPassword = () => {
 
     setIsLoading(true);
     try {
-      const formattedPhone = formatPhoneE164(phone);
-      const { error } = await supabase.auth.verifyOtp({
-        phone: formattedPhone,
-        token: otp,
-        type: 'sms',
-      });
+      let verifyParams: { email?: string; phone?: string; token: string; type: string };
+      if (recoveryMethod === "email") {
+        verifyParams = {
+          email,
+          token: otp,
+          type: 'email',
+        };
+      } else {
+        const formattedPhone = formatPhoneE164(phone);
+        verifyParams = {
+          phone: formattedPhone,
+          token: otp,
+          type: 'sms',
+        };
+      }
+
+      const { error } = await supabase.auth.verifyOtp(verifyParams);
 
       if (error) throw error;
 
       toast({
         title: "Verified!",
-        description: "Phone number verified. Set your new password.",
+        description: `${recoveryMethod === "email" ? "Email" : "Phone number"} verified. Set your new password.`,
       });
       setStep("reset");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error verifying OTP:', error);
+      const errorMessage = error instanceof Error ? error.message : "Invalid or expired code. Please try again.";
       toast({
         title: "Verification Failed",
-        description: error.message || "Invalid or expired code. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -198,11 +209,12 @@ const ForgotPassword = () => {
         description: "Your password has been reset successfully.",
       });
       navigate('/login');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error resetting password:', error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to reset password. Please try again.";
       toast({
         title: "Reset Failed",
-        description: error.message || "Failed to reset password. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -224,10 +236,11 @@ const ForgotPassword = () => {
         title: "Code Resent",
         description: `New verification code sent to ${formattedPhone}`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to resend code.";
       toast({
         title: "Error",
-        description: error.message || "Failed to resend code.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
